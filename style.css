@@ -68,3 +68,30 @@ pre { white-space: pre-wrap; background: #f7f9f8; padding: 12px; border-radius: 
   .calendario .consulta { font-size: 0; height: 6px; padding: 0; } /* no celular mostra só um tracinho */
   th, td { padding: 6px; font-size: 13px; }
 }
+
+/* ===== Financeiro: fluxo de caixa ===== */
+.laranja { color: #c0811f; }
+.verde-fundo { background: #5fae80; }
+.vermelho-fundo { background: #d9726f; }
+section > h3 { margin-top: 24px; }
+
+/* gráfico de 6 meses */
+.grafico { display: flex; gap: 10px; align-items: flex-end; height: 220px; padding-top: 10px; }
+.grafico-mes { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.grafico-barras { flex: 1; width: 100%; display: flex; gap: 4px; align-items: flex-end; justify-content: center; border-bottom: 1px solid #cfd8d3; }
+.coluna { width: 35%; max-width: 34px; border-radius: 4px 4px 0 0; min-height: 2px; }
+.grafico-nome { font-size: 13px; margin-top: 4px; text-transform: capitalize; }
+.grafico-saldo { font-size: 11px; font-weight: bold; }
+.legenda { font-size: 13px; color: #6b7a72; display: flex; align-items: center; gap: 6px; }
+.quadrado { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 8px; }
+
+/* gastos por categoria */
+.barra-linha { display: grid; grid-template-columns: 170px 1fr 170px; gap: 10px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+.barra { background: #eef3f0; border-radius: 4px; height: 14px; }
+.barra-cheia { height: 100%; border-radius: 4px; }
+@media (max-width: 600px) { .barra-linha { grid-template-columns: 1fr; gap: 2px; } .grafico-saldo { font-size: 9px; } }
+
+/* combobox de situação: verde = sim, vermelho = não */
+select.situacao { font-weight: bold; }
+select.situacao.sim { background: #e2f3e8; color: #2f8a55; border-color: #9fd1b2; }
+select.situacao.nao { background: #fbecea; color: #b3423f; border-color: #e4bcbb; }

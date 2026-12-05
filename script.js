@@ -53,6 +53,27 @@ function texto(valor) {
   return div.innerHTML;
 }
 
+// "10:30" -> 630 (minutos desde a meia-noite), para comparar horários
+function minutos(hora) {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// 630 -> "10:30"
+function paraHora(totalMinutos) {
+  return String(Math.floor(totalMinutos / 60)).padStart(2, '0') + ':' + String(totalMinutos % 60).padStart(2, '0');
+}
+
+// Tempo da consulta em minutos (consultas antigas, sem tempo salvo, contam 50 minutos)
+function duracaoDe(consulta) {
+  return consulta.duracao || 50;
+}
+
+// "10:00 às 10:50"
+function horario(consulta) {
+  return `${consulta.hora} às ${paraHora(minutos(consulta.hora) + duracaoDe(consulta))}`;
+}
+
 function nomeDoPaciente(id) {
   const p = dados.pacientes.find((p) => p.id === id);
   return p ? p.nome : '(paciente excluído)';
@@ -207,7 +228,7 @@ function desenharCalendario() {
 
     html += `<div class="${classes}" onclick="selecionarDia('${data}')">
       <div class="numero">${dia}</div>
-      ${consultasDoDia.map((c) => `<div class="consulta ${c.atendido ? 'atendido' : ''}">${c.hora} ${texto(nomeDoPaciente(c.pacienteId))}</div>`).join('')}
+      ${consultasDoDia.map((c) => `<div class="consulta ${c.atendido ? 'atendido' : ''}" title="${horario(c)}">${c.hora} ${texto(nomeDoPaciente(c.pacienteId))}</div>`).join('')}
     </div>`;
   }
   $('calendario').innerHTML = html;
@@ -231,6 +252,7 @@ function preencherPacientesNaAgenda() {
       .map((p) => `<option value="${p.id}">${texto(p.nome)}</option>`).join('');
   $('con-paciente').value = selecionado;
   if (!$('con-data').value) $('con-data').value = diaSelecionado;
+  $('con-data').min = hoje(); // o calendário do campo não oferece dias passados
 }
 
 // Ao escolher o paciente, já sugere o valor da sessão dele
@@ -243,10 +265,24 @@ $('form-consulta').addEventListener('submit', (evento) => {
   evento.preventDefault();
   const data = $('con-data').value;
   const hora = $('con-hora').value;
+  const duracao = Number($('con-duracao').value);
+  const inicio = minutos(hora);
+  const fim = inicio + duracao;
 
-  // Regra: não pode ter duas consultas no mesmo dia e horário
-  if (dados.consultas.some((c) => c.data === data && c.hora === hora)) {
-    $('con-erro').textContent = 'Já existe uma consulta nesse dia e horário.';
+  // Regra: não pode agendar no passado (dia anterior, ou hoje num horário que já passou)
+  const agora = new Date();
+  const minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+  if (data < hoje() || (data === hoje() && inicio < minutosAgora)) {
+    $('con-erro').textContent = 'Não é possível agendar em data ou horário que já passou.';
+    return;
+  }
+
+  // Regra: o tempo de uma consulta não pode ocupar o tempo de outra no mesmo dia.
+  // Há conflito quando uma começa antes da outra terminar.
+  const conflito = dados.consultas.find((c) =>
+    c.data === data && inicio < minutos(c.hora) + duracaoDe(c) && minutos(c.hora) < fim);
+  if (conflito) {
+    $('con-erro').textContent = `Horário ocupado: já existe consulta de ${nomeDoPaciente(conflito.pacienteId)} das ${horario(conflito)}.`;
     return;
   }
   dados.consultas.push({
@@ -254,6 +290,7 @@ $('form-consulta').addEventListener('submit', (evento) => {
     pacienteId: Number($('con-paciente').value),
     data,
     hora,
+    duracao,
     valor: Number($('con-valor').value) || 0,
     atendido: false,
     pago: false,
@@ -272,18 +309,33 @@ function listarConsultasDoDia() {
     ? '<tr><td colspan="5" class="cinza">Nenhuma consulta neste dia.</td></tr>'
     : lista.map((c) => `
       <tr>
-        <td>${c.hora}</td>
+        <td>${horario(c)}</td>
         <td>${texto(nomeDoPaciente(c.pacienteId))}</td>
-        <td><input type="checkbox" ${c.atendido ? 'checked' : ''} onchange="marcar(${c.id}, 'atendido', this.checked)"></td>
-        <td><input type="checkbox" ${c.pago ? 'checked' : ''} onchange="marcar(${c.id}, 'pago', this.checked)"></td>
+        <td>${caixaAtendido(c)}</td>
+        <td>${caixaPago(c)}</td>
         <td><button class="pequeno perigo" onclick="excluirConsulta(${c.id})">Excluir</button></td>
       </tr>`).join('');
 }
 
-// Marca/desmarca "atendido" ou "pago" (usado na agenda e no financeiro)
+// Caixas de seleção (combobox) de "atendido" e "pago", usadas na agenda e no financeiro
+function caixaAtendido(c) {
+  return `<select class="situacao ${c.atendido ? 'sim' : 'nao'}" onchange="marcar(${c.id}, 'atendido', this.value === 'sim')">
+    <option value="nao" ${c.atendido ? '' : 'selected'}>Não atendido</option>
+    <option value="sim" ${c.atendido ? 'selected' : ''}>Atendido</option>
+  </select>`;
+}
+function caixaPago(c) {
+  return `<select class="situacao ${c.pago ? 'sim' : 'nao'}" onchange="marcar(${c.id}, 'pago', this.value === 'sim')">
+    <option value="nao" ${c.pago ? '' : 'selected'}>Pendente</option>
+    <option value="sim" ${c.pago ? 'selected' : ''}>Pago</option>
+  </select>`;
+}
+
+// Marca "atendido" ou "pago" como sim/não (usado na agenda e no financeiro)
 function marcar(id, campo, valor) {
   const consulta = dados.consultas.find((c) => c.id === id);
   consulta[campo] = valor;
+  if (campo === 'pago') consulta.dataPagamento = valor ? hoje() : ''; // data em que o dinheiro entrou
   salvar();
   if (!$('agenda').classList.contains('escondido')) desenharCalendario();
   if (!$('financeiro').classList.contains('escondido')) listarFinanceiro();
@@ -298,42 +350,157 @@ function excluirConsulta(id) {
 
 // ---------- 7. FINANCEIRO ----------
 
+if (!dados.despesas) dados.despesas = []; // gastos da clínica (para quem já tinha dados salvos antes)
+
 $('fin-mes').value = hoje().slice(0, 7); // mês atual (AAAA-MM)
 $('fin-mes').addEventListener('change', listarFinanceiro);
+$('desp-data').value = hoje();
+
+// Entradas: consultas pagas. A data usada é a do pagamento (ou a da consulta, se não houver).
+function entradas() {
+  return dados.consultas
+    .filter((c) => c.pago)
+    .map((c) => ({ data: c.dataPagamento || c.data, descricao: 'Consulta – ' + nomeDoPaciente(c.pacienteId), categoria: 'Consultas', valor: c.valor }));
+}
+
+// Soma os valores de uma lista
+function somar(lista) {
+  return lista.reduce((total, item) => total + item.valor, 0);
+}
+
+// Lançar um gasto (com opção de repetir nos próximos meses)
+$('form-despesa').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  const repeticoes = Number($('desp-repetir').value); // 1 = só este mês, 12 = repetir
+  const [ano, mes, dia] = $('desp-data').value.split('-').map(Number);
+
+  for (let i = 0; i < repeticoes; i++) {
+    const data = new Date(ano, mes - 1 + i, 1);                                   // mesmo dia, i meses depois
+    const ultimoDia = new Date(data.getFullYear(), data.getMonth() + 1, 0).getDate(); // ex.: dia 31 vira 30 em abril
+    dados.despesas.push({
+      id: novoId() + i,
+      data: `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(Math.min(dia, ultimoDia)).padStart(2, '0')}`,
+      categoria: $('desp-categoria').value,
+      descricao: $('desp-descricao').value.trim(),
+      valor: Number($('desp-valor').value),
+    });
+  }
+  salvar();
+  $('form-despesa').reset();
+  $('desp-data').value = hoje();
+  listarFinanceiro();
+  alert(repeticoes > 1 ? 'Gasto lançado para os próximos 12 meses!' : 'Gasto lançado!');
+});
+
+function excluirDespesa(id) {
+  if (!confirm('Excluir este gasto?')) return;
+  dados.despesas = dados.despesas.filter((d) => d.id !== id);
+  salvar();
+  listarFinanceiro();
+}
 
 function listarFinanceiro() {
   const mes = $('fin-mes').value;
+
+  // --- Resumo do mês ---
+  const entradasMes = entradas().filter((e) => e.data.startsWith(mes));
+  const saidasMes = dados.despesas.filter((d) => d.data.startsWith(mes));
+  const totalEntradas = somar(entradasMes);
+  const totalSaidas = somar(saidasMes);
+  const aReceber = somar(dados.consultas.filter((c) => c.data.startsWith(mes) && c.atendido && !c.pago));
+
+  $('fin-entradas').textContent = dinheiro(totalEntradas);
+  $('fin-saidas').textContent = dinheiro(totalSaidas);
+  $('fin-saldo').textContent = dinheiro(totalEntradas - totalSaidas);
+  $('fin-saldo').className = totalEntradas - totalSaidas >= 0 ? 'verde' : 'vermelho';
+  $('fin-receber').textContent = dinheiro(aReceber);
+
+  desenharGraficoMeses(mes);
+
+  // --- Gastos por categoria (barras proporcionais ao maior gasto) ---
+  const porCategoria = {};
+  for (const d of saidasMes) porCategoria[d.categoria] = (porCategoria[d.categoria] || 0) + d.valor;
+  const maior = Math.max(...Object.values(porCategoria), 1);
+  $('gastos-categoria').innerHTML = Object.keys(porCategoria).length === 0
+    ? '<p class="cinza">Nenhum gasto lançado neste mês.</p>'
+    : Object.entries(porCategoria).sort((a, b) => b[1] - a[1]).map(([categoria, valor]) => `
+      <div class="barra-linha">
+        <span>${texto(categoria)}</span>
+        <div class="barra"><div class="barra-cheia vermelho-fundo" style="width:${(valor / maior) * 100}%"></div></div>
+        <b>${dinheiro(valor)} (${Math.round((valor / totalSaidas) * 100)}%)</b>
+      </div>`).join('');
+
+  // --- Fluxo de caixa: entradas e saídas juntas, em ordem de data, com saldo acumulado ---
+  const movimentos = [
+    ...entradasMes.map((e) => ({ ...e, tipo: 'entrada' })),
+    ...saidasMes.map((d) => ({ ...d, tipo: 'saida' })),
+  ].sort((a, b) => a.data.localeCompare(b.data));
+
+  let saldo = 0;
+  $('lista-fluxo').innerHTML = movimentos.length === 0
+    ? '<tr><td colspan="7" class="cinza">Nenhum movimento neste mês.</td></tr>'
+    : movimentos.map((m) => {
+      saldo += m.tipo === 'entrada' ? m.valor : -m.valor;
+      return `
+      <tr>
+        <td>${dataBR(m.data)}</td>
+        <td>${texto(m.descricao)}</td>
+        <td>${texto(m.categoria)}</td>
+        <td class="verde">${m.tipo === 'entrada' ? dinheiro(m.valor) : ''}</td>
+        <td class="vermelho">${m.tipo === 'saida' ? dinheiro(m.valor) : ''}</td>
+        <td class="${saldo >= 0 ? 'verde' : 'vermelho'}"><b>${dinheiro(saldo)}</b></td>
+        <td>${m.tipo === 'saida' ? `<button class="pequeno perigo" onclick="excluirDespesa(${m.id})">Excluir</button>` : ''}</td>
+      </tr>`;
+    }).join('');
+
+  // --- Consultas do mês (marcar atendido e pago) ---
   const lista = dados.consultas
     .filter((c) => c.data.startsWith(mes))
     .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
-
-  let recebido = 0, aReceber = 0, atendidas = 0;
-  for (const c of lista) {
-    if (c.pago) recebido += c.valor;
-    if (c.atendido && !c.pago) aReceber += c.valor;
-    if (c.atendido) atendidas++;
-  }
-  $('fin-recebido').textContent = dinheiro(recebido);
-  $('fin-receber').textContent = dinheiro(aReceber);
-  $('fin-atendidas').textContent = atendidas;
 
   $('lista-financeiro').innerHTML = lista.length === 0
     ? '<tr><td colspan="5" class="cinza">Nenhuma consulta neste mês.</td></tr>'
     : lista.map((c) => `
       <tr>
-        <td>${dataBR(c.data)} ${c.hora}</td>
+        <td>${dataBR(c.data)} ${horario(c)}</td>
         <td>${texto(nomeDoPaciente(c.pacienteId))}</td>
         <td>${dinheiro(c.valor)}</td>
-        <td><label class="check"><input type="checkbox" ${c.atendido ? 'checked' : ''} onchange="marcar(${c.id}, 'atendido', this.checked)"> ${c.atendido ? 'Sim' : 'Não'}</label></td>
-        <td><label class="check"><input type="checkbox" ${c.pago ? 'checked' : ''} onchange="marcar(${c.id}, 'pago', this.checked)"> ${c.pago ? 'Pago' : 'Pendente'}</label></td>
+        <td>${caixaAtendido(c)}</td>
+        <td>${caixaPago(c)}</td>
       </tr>`).join('');
+}
+
+// Gráfico de barras simples (feito com HTML e CSS): entradas x saídas nos 6 meses até o mês escolhido
+function desenharGraficoMeses(mesEscolhido) {
+  const [ano, mes] = mesEscolhido.split('-').map(Number);
+  const meses = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(ano, mes - 1 - i, 1);
+    const chave = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    meses.push({
+      chave,
+      nome: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),
+      entrada: somar(entradas().filter((e) => e.data.startsWith(chave))),
+      saida: somar(dados.despesas.filter((x) => x.data.startsWith(chave))),
+    });
+  }
+  const maior = Math.max(...meses.map((m) => Math.max(m.entrada, m.saida)), 1);
+  $('grafico-meses').innerHTML = meses.map((m) => `
+    <div class="grafico-mes">
+      <div class="grafico-barras">
+        <div class="coluna verde-fundo" style="height:${(m.entrada / maior) * 100}%" title="Entradas: ${dinheiro(m.entrada)}"></div>
+        <div class="coluna vermelho-fundo" style="height:${(m.saida / maior) * 100}%" title="Saídas: ${dinheiro(m.saida)}"></div>
+      </div>
+      <div class="grafico-nome">${m.nome}</div>
+      <div class="grafico-saldo ${m.entrada - m.saida >= 0 ? 'verde' : 'vermelho'}">${dinheiro(m.entrada - m.saida)}</div>
+    </div>`).join('');
 }
 
 // ---------- 8. CONFIGURAÇÃO E ENVIO DE E-MAIL ----------
 
 function carregarConfiguracaoEmail() {
   const e = dados.email;
-  $('email-ativo').checked = e.ativo;
+  $('email-ativo').value = e.ativo ? 'sim' : 'nao';
   $('email-destino').value = e.destino;
   $('email-horario').value = e.horario;
   $('email-servico').value = e.servico;
@@ -345,7 +512,7 @@ function carregarConfiguracaoEmail() {
 
 $('form-email').addEventListener('submit', (evento) => {
   evento.preventDefault();
-  dados.email.ativo = $('email-ativo').checked;
+  dados.email.ativo = $('email-ativo').value === 'sim';
   dados.email.destino = $('email-destino').value.trim();
   dados.email.horario = $('email-horario').value;
   dados.email.servico = $('email-servico').value.trim();
@@ -362,7 +529,7 @@ function montarResumo() {
 
   let msg = `Resumo da clínica – ${dataBR(hoje())}\n\nAgenda de hoje:\n`;
   msg += consultasHoje.length
-    ? consultasHoje.map((c) => `  ${c.hora} - ${nomeDoPaciente(c.pacienteId)}`).join('\n')
+    ? consultasHoje.map((c) => `  ${horario(c)} - ${nomeDoPaciente(c.pacienteId)}`).join('\n')
     : '  Nenhuma consulta.';
   msg += '\n\nAtendidos com pagamento pendente:\n';
   msg += pendentes.length

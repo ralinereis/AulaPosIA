@@ -19,7 +19,13 @@ Dê dois cliques no arquivo **`index.html`**. Ele abre no navegador (Chrome, Edg
 1. **Login**: confere o e-mail e a senha. Quem não fez login não vê o sistema.
 2. **Pacientes**: cadastrar, buscar, editar e excluir pacientes. Um paciente que tem consulta marcada não pode ser excluído.
 3. **Agenda**: calendário do mês. Ao clicar em um dia, aparecem as consultas daquele dia e o formulário para agendar. Não deixa marcar duas consultas no mesmo dia e horário.
-4. **Financeiro**: mostra as consultas do mês com as caixas **Atendido?** e **Pago?**, e os totais *recebido* e *a receber*.
+4. **Financeiro** (fluxo de caixa do mês escolhido):
+   - Resumo: **entradas** (consultas pagas), **saídas** (gastos), **saldo** e **a receber** (atendido e não pago).
+   - Gráfico de barras com entradas e saídas dos últimos 6 meses.
+   - **Lançar gasto**: data, categoria (Funcionários, Aluguel, Internet, Telefone, Energia, Água, Material, Limpeza, Impostos, Outros), descrição e valor. Gastos fixos, como salário e internet, podem ser repetidos automaticamente nos próximos 11 meses.
+   - Gastos do mês por categoria, com a porcentagem de cada uma.
+   - Fluxo de caixa: entradas e saídas em ordem de data, com o saldo acumulado.
+   - Consultas do mês com as caixas **Atendido?** e **Pago?**.
 5. **Configuração de e-mail**: e-mail de destino, horário e “enviar todos os dias”. O resumo traz a agenda do dia e os pacientes atendidos que ainda não pagaram.
 
 ## Onde ficam os dados?

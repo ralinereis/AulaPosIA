@@ -74,7 +74,17 @@
           <form id="form-consulta" class="grade">
             <label>Paciente * <select id="con-paciente" required></select></label>
             <label>Data * <input type="date" id="con-data" required></label>
-            <label>Horário * <input type="time" id="con-hora" required></label>
+            <label>Horário de início * <input type="time" id="con-hora" required></label>
+            <label>Tempo da consulta *
+              <select id="con-duracao">
+                <option value="30">30 minutos</option>
+                <option value="45">45 minutos</option>
+                <option value="50" selected>50 minutos</option>
+                <option value="60">1 hora</option>
+                <option value="90">1 hora e 30 minutos</option>
+                <option value="120">2 horas</option>
+              </select>
+            </label>
             <label>Valor (R$) <input type="number" id="con-valor" min="0" step="0.01"></label>
             <div class="inteira"><button type="submit">Agendar</button></div>
           </form>
@@ -90,11 +100,64 @@
       <section id="financeiro" class="tela escondido">
         <h2>Financeiro</h2>
         <label class="filtro">Mês <input type="month" id="fin-mes"></label>
+
+        <!-- Resumo do mês -->
         <div class="resumo">
-          <div class="cartao"><span>Recebido</span><b id="fin-recebido" class="verde"></b></div>
-          <div class="cartao"><span>A receber (atendido e não pago)</span><b id="fin-receber" class="vermelho"></b></div>
-          <div class="cartao"><span>Consultas atendidas</span><b id="fin-atendidas"></b></div>
+          <div class="cartao"><span>Entradas (consultas pagas)</span><b id="fin-entradas" class="verde"></b></div>
+          <div class="cartao"><span>Saídas (gastos da clínica)</span><b id="fin-saidas" class="vermelho"></b></div>
+          <div class="cartao"><span>Saldo do mês</span><b id="fin-saldo"></b></div>
+          <div class="cartao"><span>A receber (atendido e não pago)</span><b id="fin-receber" class="laranja"></b></div>
         </div>
+
+        <!-- Gráfico dos últimos 6 meses -->
+        <div class="cartao">
+          <h3>Fluxo dos últimos 6 meses</h3>
+          <div id="grafico-meses" class="grafico"></div>
+          <p class="legenda"><span class="quadrado verde-fundo"></span> Entradas <span class="quadrado vermelho-fundo"></span> Saídas</p>
+        </div>
+
+        <!-- Lançamento de gastos -->
+        <div class="cartao">
+          <h3>Lançar gasto</h3>
+          <form id="form-despesa" class="grade">
+            <label>Data * <input type="date" id="desp-data" required></label>
+            <label>Categoria *
+              <select id="desp-categoria" required>
+                <option value="">Selecione…</option>
+                <option>Funcionários</option>
+                <option>Aluguel</option>
+                <option>Internet</option>
+                <option>Telefone</option>
+                <option>Energia elétrica</option>
+                <option>Água</option>
+                <option>Material de escritório</option>
+                <option>Limpeza</option>
+                <option>Impostos</option>
+                <option>Outros</option>
+              </select>
+            </label>
+            <label>Descrição * <input id="desp-descricao" placeholder="Ex.: Salário da recepcionista" required></label>
+            <label>Valor (R$) * <input type="number" id="desp-valor" min="0.01" step="0.01" required></label>
+            <label>Repetir? <select id="desp-repetir"><option value="1">Não, só este mês</option><option value="12">Sim, repetir nos próximos 11 meses (salário, aluguel, internet…)</option></select></label>
+            <div class="inteira"><button type="submit">Lançar gasto</button></div>
+          </form>
+        </div>
+
+        <!-- Gastos por categoria -->
+        <div class="cartao">
+          <h3>Gastos do mês por categoria</h3>
+          <div id="gastos-categoria"></div>
+        </div>
+
+        <!-- Fluxo de caixa: entradas e saídas em ordem de data -->
+        <h3>Fluxo de caixa do mês</h3>
+        <table>
+          <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Entrada</th><th>Saída</th><th>Saldo</th><th></th></tr></thead>
+          <tbody id="lista-fluxo"></tbody>
+        </table>
+
+        <!-- Consultas: atendido e pago -->
+        <h3>Consultas do mês</h3>
         <table>
           <thead><tr><th>Data</th><th>Paciente</th><th>Valor</th><th>Atendido?</th><th>Pago?</th></tr></thead>
           <tbody id="lista-financeiro"></tbody>
@@ -105,7 +168,7 @@
       <section id="configuracao" class="tela escondido">
         <h2>Configuração de envio de e-mail</h2>
         <form id="form-email" class="cartao grade">
-          <label class="inteira check"><input type="checkbox" id="email-ativo"> Enviar resumo automaticamente todos os dias</label>
+          <label>Envio automático <select id="email-ativo"><option value="nao">Desligado</option><option value="sim">Ligado: enviar todos os dias</option></select></label>
           <label>E-mail de destino * <input type="email" id="email-destino" required></label>
           <label>Horário do envio * <input type="time" id="email-horario" required></label>
           <p class="inteira cinza pequeno">Para o envio automático, crie uma conta grátis no <a href="https://www.emailjs.com" target="_blank">EmailJS</a> e preencha os 3 campos abaixo (veja o LEIA-ME). Sem eles, o botão “Enviar agora” abre o seu programa de e-mail.</p>
