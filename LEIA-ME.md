@@ -18,7 +18,7 @@ Dê dois cliques no arquivo **`index.html`**. Ele abre no navegador (Chrome, Edg
 ## Telas
 1. **Login**: confere o e-mail e a senha. Quem não fez login não vê o sistema.
 2. **Pacientes**: cadastrar, buscar, editar e excluir pacientes. Um paciente que tem consulta marcada não pode ser excluído.
-3. **Agenda**: calendário do mês. Ao clicar em um dia, aparecem as consultas daquele dia e o formulário para agendar. Não deixa marcar duas consultas no mesmo dia e horário.
+3. **Agenda**: calendário do mês. Ao clicar em um dia, aparecem as consultas daquele dia e o formulário para agendar. Cada consulta tem um **tempo** (30 min, 45 min, 50 min, 1 h, 1h30 ou 2 h). O sistema não deixa marcar uma consulta que ocupe o tempo de outra: por exemplo, se existe uma das 10:00 às 10:50, não aceita 10:30, mas aceita 10:50.
 4. **Financeiro** (fluxo de caixa do mês escolhido):
    - Resumo: **entradas** (consultas pagas), **saídas** (gastos), **saldo** e **a receber** (atendido e não pago).
    - Gráfico de barras com entradas e saídas dos últimos 6 meses.
