@@ -105,3 +105,8 @@ select.situacao.nao { background: #fbecea; color: #b3423f; border-color: #e4bcbb
 .selo { background: #e3eef6; color: #2d5a73; display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; }
 .selo.sim { background: #e2f3e8; color: #2f8a55; }
 .selo.nao { background: #fbecea; color: #b3423f; }
+
+/* Equipe */
+.equipe { list-style: none; padding: 0; margin: 12px 0 0; }
+.equipe li { padding: 12px 0; border-bottom: 1px solid #e6ece9; font-size: 17px; font-weight: 600; }
+.equipe li:last-child { border-bottom: 0; }
