@@ -1,0 +1,70 @@
+/* ===== Estilo geral ===== */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f4f6f5; color: #2b3a33; }
+.escondido { display: none !important; }
+.cinza { color: #6b7a72; }
+.pequeno { font-size: 13px; }
+.erro { color: #b3423f; min-height: 1em; }
+.verde { color: #2f8a55; }
+.vermelho { color: #b3423f; }
+
+button { background: #5b8a74; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+button:hover { background: #46705d; }
+button.secundario { background: #fff; color: #2b3a33; border: 1px solid #cfd8d3; }
+button.perigo { background: #fff; color: #b3423f; border: 1px solid #e4bcbb; }
+button.pequeno { padding: 4px 10px; font-size: 13px; }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: bold; }
+input, select, textarea { padding: 8px; border: 1px solid #cfd8d3; border-radius: 6px; font-size: 14px; font-family: inherit; font-weight: normal; }
+label.check { flex-direction: row; align-items: center; gap: 8px; }
+
+.cartao { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 18px; }
+.grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.inteira { grid-column: 1 / -1; }
+
+/* ===== Login ===== */
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.login-cartao { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
+.login-cartao h1 { margin: 0; font-size: 22px; }
+
+/* ===== Cabeçalho e menu ===== */
+header { background: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+nav { display: flex; gap: 6px; flex-wrap: wrap; }
+nav button { background: #eef3f0; color: #2b3a33; }
+nav button.ativo { background: #5b8a74; color: #fff; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+
+/* ===== Tabelas ===== */
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+th, td { padding: 10px; border-bottom: 1px solid #e8ecea; text-align: left; }
+th { background: #eef3f0; font-size: 13px; }
+#pac-busca { width: 100%; margin-bottom: 10px; }
+
+/* ===== Agenda (calendário do mês) ===== */
+.mes-navegacao { display: flex; align-items: center; gap: 12px; }
+.mes-navegacao h3 { margin: 0; min-width: 180px; text-align: center; }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 12px 0; }
+.calendario .nome-dia { text-align: center; font-weight: bold; font-size: 13px; color: #6b7a72; }
+.calendario .dia { background: #fff; min-height: 80px; border-radius: 6px; padding: 4px; cursor: pointer; border: 2px solid transparent; font-size: 12px; overflow: hidden; }
+.calendario .dia:hover { border-color: #9cc3ae; }
+.calendario .dia.vazio { background: transparent; cursor: default; }
+.calendario .dia.hoje { background: #e6f1eb; }
+.calendario .dia.selecionado { border-color: #5b8a74; }
+.calendario .numero { font-weight: bold; }
+.calendario .consulta { background: #dfeaf2; border-radius: 4px; padding: 1px 4px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendario .consulta.atendido { background: #d8efdf; }
+
+/* ===== Financeiro ===== */
+.filtro { max-width: 200px; margin-bottom: 12px; }
+.resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.resumo span { display: block; color: #6b7a72; font-size: 13px; }
+.resumo b { font-size: 22px; }
+
+pre { white-space: pre-wrap; background: #f7f9f8; padding: 12px; border-radius: 6px; font-size: 13px; }
+
+/* ===== Celular ===== */
+@media (max-width: 600px) {
+  .calendario .dia { min-height: 50px; }
+  .calendario .consulta { font-size: 0; height: 6px; padding: 0; } /* no celular mostra só um tracinho */
+  th, td { padding: 6px; font-size: 13px; }
+}

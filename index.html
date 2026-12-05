@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clínica de Psicologia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ========== TELA DE LOGIN ========== -->
+  <div id="tela-login" class="login">
+    <form id="form-login" class="cartao login-cartao">
+      <h1>🧠 Clínica de Psicologia</h1>
+      <p class="cinza">Entre para acessar o sistema</p>
+      <label>E-mail <input type="email" id="login-email" required></label>
+      <label>Senha <input type="password" id="login-senha" required></label>
+      <p id="login-erro" class="erro"></p>
+      <button type="submit">Entrar</button>
+      <p class="cinza pequeno">Primeiro acesso: <b>admin@clinica.com</b> / <b>123456</b></p>
+    </form>
+  </div>
+
+  <!-- ========== SISTEMA (aparece depois do login) ========== -->
+  <div id="sistema" class="escondido">
+    <header>
+      <strong>🧠 Clínica de Psicologia</strong>
+      <nav>
+        <button data-tela="pacientes">Pacientes</button>
+        <button data-tela="agenda">Agenda</button>
+        <button data-tela="financeiro">Financeiro</button>
+        <button data-tela="configuracao">Configuração de e-mail</button>
+        <button id="btn-sair" class="secundario">Sair</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- ----- PACIENTES ----- -->
+      <section id="pacientes" class="tela">
+        <h2>Cadastro de pacientes</h2>
+        <form id="form-paciente" class="cartao grade">
+          <input type="hidden" id="pac-id">
+          <label>Nome * <input id="pac-nome" required></label>
+          <label>Telefone * <input id="pac-telefone" required></label>
+          <label>E-mail <input type="email" id="pac-email"></label>
+          <label>Data de nascimento <input type="date" id="pac-nascimento"></label>
+          <label>Valor da sessão (R$) <input type="number" id="pac-valor" min="0" step="0.01"></label>
+          <label class="inteira">Observações <textarea id="pac-obs" rows="2"></textarea></label>
+          <div class="inteira">
+            <button type="submit">Salvar paciente</button>
+            <button type="button" id="pac-cancelar" class="secundario">Limpar</button>
+          </div>
+        </form>
+        <input id="pac-busca" placeholder="🔎 Buscar paciente pelo nome">
+        <table>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Valor</th><th></th></tr></thead>
+          <tbody id="lista-pacientes"></tbody>
+        </table>
+      </section>
+
+      <!-- ----- AGENDA ----- -->
+      <section id="agenda" class="tela escondido">
+        <h2>Agenda</h2>
+        <div class="mes-navegacao">
+          <button id="mes-anterior" class="secundario">◀</button>
+          <h3 id="mes-titulo"></h3>
+          <button id="mes-seguinte" class="secundario">▶</button>
+        </div>
+        <div id="calendario" class="calendario"></div>
+        <p class="cinza pequeno">Clique em um dia para ver e agendar consultas.</p>
+
+        <div class="cartao">
+          <h3 id="dia-titulo">Agendar consulta</h3>
+          <form id="form-consulta" class="grade">
+            <label>Paciente * <select id="con-paciente" required></select></label>
+            <label>Data * <input type="date" id="con-data" required></label>
+            <label>Horário * <input type="time" id="con-hora" required></label>
+            <label>Valor (R$) <input type="number" id="con-valor" min="0" step="0.01"></label>
+            <div class="inteira"><button type="submit">Agendar</button></div>
+          </form>
+          <p id="con-erro" class="erro"></p>
+          <table>
+            <thead><tr><th>Horário</th><th>Paciente</th><th>Atendido</th><th>Pago</th><th></th></tr></thead>
+            <tbody id="lista-dia"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ----- FINANCEIRO ----- -->
+      <section id="financeiro" class="tela escondido">
+        <h2>Financeiro</h2>
+        <label class="filtro">Mês <input type="month" id="fin-mes"></label>
+        <div class="resumo">
+          <div class="cartao"><span>Recebido</span><b id="fin-recebido" class="verde"></b></div>
+          <div class="cartao"><span>A receber (atendido e não pago)</span><b id="fin-receber" class="vermelho"></b></div>
+          <div class="cartao"><span>Consultas atendidas</span><b id="fin-atendidas"></b></div>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Paciente</th><th>Valor</th><th>Atendido?</th><th>Pago?</th></tr></thead>
+          <tbody id="lista-financeiro"></tbody>
+        </table>
+      </section>
+
+      <!-- ----- CONFIGURAÇÃO DE E-MAIL ----- -->
+      <section id="configuracao" class="tela escondido">
+        <h2>Configuração de envio de e-mail</h2>
+        <form id="form-email" class="cartao grade">
+          <label class="inteira check"><input type="checkbox" id="email-ativo"> Enviar resumo automaticamente todos os dias</label>
+          <label>E-mail de destino * <input type="email" id="email-destino" required></label>
+          <label>Horário do envio * <input type="time" id="email-horario" required></label>
+          <p class="inteira cinza pequeno">Para o envio automático, crie uma conta grátis no <a href="https://www.emailjs.com" target="_blank">EmailJS</a> e preencha os 3 campos abaixo (veja o LEIA-ME). Sem eles, o botão “Enviar agora” abre o seu programa de e-mail.</p>
+          <label>EmailJS – Service ID <input id="email-servico"></label>
+          <label>EmailJS – Template ID <input id="email-modelo"></label>
+          <label>EmailJS – Public Key <input id="email-chave"></label>
+          <div class="inteira">
+            <button type="submit">Salvar configuração</button>
+            <button type="button" id="btn-enviar-agora" class="secundario">Enviar agora</button>
+          </div>
+        </form>
+        <p id="email-status" class="cinza"></p>
+        <div class="cartao">
+          <h3>Prévia do e-mail</h3>
+          <pre id="email-previa"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
