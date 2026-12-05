@@ -6,12 +6,15 @@
 
 // ---------- 1. DADOS ----------
 
+// E-mail que recebe o resumo diário (pode ser trocado na tela de Configuração)
+const EMAIL_PADRAO = 'ralinereis9@gmail.com';
+
 // Lê os dados salvos no navegador (ou cria os dados iniciais na primeira vez)
 let dados = JSON.parse(localStorage.getItem('clinica')) || {
   usuarios: [{ nome: 'Administrador', email: 'admin@clinica.com', senha: '123456' }],
   pacientes: [],
   consultas: [],
-  email: { ativo: false, destino: '', horario: '08:00', servico: '', modelo: '', chave: '', ultimoEnvio: '' },
+  email: { ativo: false, destino: EMAIL_PADRAO, horario: '08:00', servico: '', modelo: '', chave: '', ultimoEnvio: '' },
 };
 
 // Grava os dados no navegador. Chamada depois de toda alteração.
@@ -132,14 +135,16 @@ function listarPacientes() {
     .sort((a, b) => a.nome.localeCompare(b.nome));
 
   $('lista-pacientes').innerHTML = lista.length === 0
-    ? '<tr><td colspan="5" class="cinza">Nenhum paciente cadastrado.</td></tr>'
+    ? '<tr><td colspan="6" class="cinza">Nenhum paciente cadastrado.</td></tr>'
     : lista.map((p) => `
       <tr>
         <td>${texto(p.nome)}</td>
         <td>${texto(p.telefone)}</td>
         <td>${texto(p.email)}</td>
+        <td>${p.tipo === 'Plano de saúde' ? 'Plano: ' + texto(p.plano) : 'Particular'}</td>
         <td>${p.valor ? dinheiro(p.valor) : ''}</td>
         <td>
+          <button class="pequeno" onclick="abrirProntuario(${p.id})">Prontuário</button>
           <button class="pequeno secundario" onclick="editarPaciente(${p.id})">Editar</button>
           <button class="pequeno perigo" onclick="excluirPaciente(${p.id})">Excluir</button>
         </td>
@@ -147,6 +152,14 @@ function listarPacientes() {
 }
 
 $('pac-busca').addEventListener('input', listarPacientes);
+
+// Mostra o campo "Nome do plano" só quando o tipo for "Plano de saúde"
+function mostrarCampoPlano() {
+  const ehPlano = $('pac-tipo').value === 'Plano de saúde';
+  $('campo-plano').classList.toggle('escondido', !ehPlano);
+  $('pac-plano').required = ehPlano;
+}
+$('pac-tipo').addEventListener('change', mostrarCampoPlano);
 
 $('form-paciente').addEventListener('submit', (evento) => {
   evento.preventDefault();
@@ -158,7 +171,11 @@ $('form-paciente').addEventListener('submit', (evento) => {
     email: $('pac-email').value.trim(),
     nascimento: $('pac-nascimento').value,
     valor: Number($('pac-valor').value) || 0,
+    tipo: $('pac-tipo').value,                                                       // Particular ou Plano de saúde
+    plano: $('pac-tipo').value === 'Plano de saúde' ? $('pac-plano').value.trim() : '',
     observacoes: $('pac-obs').value.trim(),
+    relatorioMedico: $('pac-relatorio').value.trim(),
+    medicamentos: $('pac-medicamentos').value.trim(),
   };
 
   if (id) {
@@ -170,6 +187,7 @@ $('form-paciente').addEventListener('submit', (evento) => {
   salvar();
   $('form-paciente').reset();
   $('pac-id').value = '';
+  mostrarCampoPlano();
   listarPacientes();
   alert('Paciente salvo!');
 });
@@ -177,6 +195,7 @@ $('form-paciente').addEventListener('submit', (evento) => {
 $('pac-cancelar').addEventListener('click', () => {
   $('form-paciente').reset();
   $('pac-id').value = '';
+  mostrarCampoPlano();
 });
 
 function editarPaciente(id) {
@@ -187,7 +206,12 @@ function editarPaciente(id) {
   $('pac-email').value = p.email;
   $('pac-nascimento').value = p.nascimento;
   $('pac-valor').value = p.valor || '';
+  $('pac-tipo').value = p.tipo || 'Particular';
+  $('pac-plano').value = p.plano || '';
+  mostrarCampoPlano();
   $('pac-obs').value = p.observacoes;
+  $('pac-relatorio').value = p.relatorioMedico || '';
+  $('pac-medicamentos').value = p.medicamentos || '';
   window.scrollTo(0, 0);
 }
 
@@ -200,6 +224,44 @@ function excluirPaciente(id) {
   dados.pacientes = dados.pacientes.filter((p) => p.id !== id);
   salvar();
   listarPacientes();
+}
+
+// ----- Prontuário: relatório médico, medicamentos e descrição de cada consulta -----
+
+function abrirProntuario(id) {
+  const p = dados.pacientes.find((p) => p.id === id);
+  $('pront-nome').textContent = 'Prontuário – ' + p.nome + (p.tipo === 'Plano de saúde' ? ' (plano ' + p.plano + ')' : ' (particular)');
+  $('pront-relatorio').textContent = p.relatorioMedico || 'Não informado.';
+  $('pront-medicamentos').textContent = p.medicamentos || 'Nenhum informado.';
+
+  // consultas que já aconteceram (até hoje), da mais recente para a mais antiga
+  const consultas = dados.consultas
+    .filter((c) => c.pacienteId === id && c.data <= hoje())
+    .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+
+  $('pront-consultas').innerHTML = consultas.length === 0
+    ? '<p class="cinza">Nenhuma consulta realizada ainda.</p>'
+    : consultas.map((c) => `
+      <div class="registro">
+        <b>${dataBR(c.data)} – ${horario(c)}</b>
+        <span class="selo ${c.atendido ? 'sim' : (c.data < hoje() ? 'nao' : '')}">${c.atendido ? 'Atendido' : (c.data < hoje() ? 'Não atendido' : 'Agendado')}</span>
+        <textarea id="desc-${c.id}" rows="3" placeholder="O que aconteceu na consulta…">${texto(c.descricao || '')}</textarea>
+        <button class="pequeno" onclick="salvarDescricao(${c.id})">Salvar descrição</button>
+      </div>`).join('');
+
+  $('prontuario').classList.remove('escondido');
+  $('prontuario').scrollIntoView({ behavior: 'smooth' });
+}
+
+function salvarDescricao(idConsulta) {
+  const consulta = dados.consultas.find((c) => c.id === idConsulta);
+  consulta.descricao = $('desc-' + idConsulta).value.trim();
+  salvar();
+  alert('Descrição salva!');
+}
+
+function fecharProntuario() {
+  $('prontuario').classList.add('escondido');
 }
 
 // ---------- 6. AGENDA ----------
@@ -500,6 +562,7 @@ function desenharGraficoMeses(mesEscolhido) {
 
 function carregarConfiguracaoEmail() {
   const e = dados.email;
+  if (!e.destino) { e.destino = EMAIL_PADRAO; salvar(); }
   $('email-ativo').value = e.ativo ? 'sim' : 'nao';
   $('email-destino').value = e.destino;
   $('email-horario').value = e.horario;
@@ -507,7 +570,8 @@ function carregarConfiguracaoEmail() {
   $('email-modelo').value = e.modelo;
   $('email-chave').value = e.chave;
   $('email-status').textContent = e.ultimoEnvio ? 'Último envio: ' + dataBR(e.ultimoEnvio) : 'Nenhum e-mail enviado ainda.';
-  $('email-previa').textContent = montarResumo();
+  $('email-previa').textContent = textoDaIAdeHoje() || montarResumo();
+  carregarConfiguracaoIA();
 }
 
 $('form-email').addEventListener('submit', (evento) => {
@@ -539,7 +603,7 @@ function montarResumo() {
 }
 
 // Envia pelo EmailJS (serviço gratuito que envia e-mail direto do navegador)
-async function enviarEmail() {
+async function enviarEmail(texto) {
   const e = dados.email;
   const resposta = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
     method: 'POST',
@@ -548,7 +612,7 @@ async function enviarEmail() {
       service_id: e.servico,
       template_id: e.modelo,
       user_id: e.chave,
-      template_params: { to_email: e.destino, assunto: 'Resumo diário da clínica', mensagem: montarResumo() },
+      template_params: { to_email: e.destino, assunto: 'Resumo diário da clínica', mensagem: texto },
     }),
   });
   if (!resposta.ok) throw new Error(await resposta.text());
@@ -556,31 +620,184 @@ async function enviarEmail() {
   salvar();
 }
 
-$('btn-enviar-agora').addEventListener('click', async () => {
+async function enviarAgora() {
   const e = dados.email;
+  if (!e.destino) e.destino = EMAIL_PADRAO;
   if (!e.destino) { alert('Informe e salve o e-mail de destino.'); return; }
 
+  const texto = await textoDoEmail();
   if (e.servico && e.modelo && e.chave) {
     try {
-      await enviarEmail();
+      await enviarEmail(texto);
       alert('E-mail enviado para ' + e.destino);
     } catch (erro) {
       alert('Não foi possível enviar: ' + erro.message);
     }
   } else {
     // Sem EmailJS: abre o programa de e-mail do computador com o resumo pronto
-    location.href = `mailto:${e.destino}?subject=${encodeURIComponent('Resumo diário da clínica')}&body=${encodeURIComponent(montarResumo())}`;
+    location.href = `mailto:${e.destino}?subject=${encodeURIComponent('Resumo diário da clínica')}&body=${encodeURIComponent(texto)}`;
   }
   carregarConfiguracaoEmail();
+}
+$('btn-enviar-agora').addEventListener('click', enviarAgora);
+$('btn-enviar-previa').addEventListener('click', enviarAgora);
+
+// ---------- AGENTE DE IA (escreve o e-mail) ----------
+// A IA recebe os dados do dia e devolve o texto do e-mail.
+// A chamada sai direto do navegador para a API da Anthropic (não há servidor).
+// A chave NUNCA fica no código: a usuária digita na tela e ela fica só no localStorage deste navegador.
+
+const MODELO_IA = 'claude-opus-5-5';
+
+if (!dados.ia) dados.ia = { ativo: false, chave: '', instrucoes: '', texto: '', dataTexto: '' };
+
+const INSTRUCOES_DO_AGENTE = `Você é o agente de IA de uma clínica de psicologia e escreve o e-mail diário para a psicóloga.
+Você recebe, em JSON, a agenda de hoje e as consultas já atendidas que ainda não foram pagas.
+Escreva o e-mail em português do Brasil, em texto simples (sem Markdown, sem asteriscos), com:
+1. Uma saudação curta e cordial.
+2. A agenda de hoje em ordem de horário (horário, paciente, particular ou plano). Se não houver consultas, diga isso.
+3. Alertas úteis: intervalos livres longos, dia muito cheio, primeira consulta de um paciente, valores em aberto há mais de 30 dias.
+4. Os pagamentos pendentes com o total em reais, do mais antigo para o mais recente.
+5. Uma frase final curta e gentil.
+Use só os dados recebidos: não invente pacientes, horários nem valores. Não comente o conteúdo clínico.
+Seja objetivo: no máximo umas 25 linhas.`;
+
+// Dados que o agente recebe
+function dadosParaIA() {
+  const nomeTipo = (p) => (p && p.tipo === 'plano' ? 'Plano de saúde' + (p.plano ? ' (' + p.plano + ')' : '') : 'Particular');
+  const paciente = (id) => dados.pacientes.find((p) => p.id === id);
+  const primeiraConsulta = (c) => !dados.consultas.some((o) => o.pacienteId === c.pacienteId && o.data < c.data);
+
+  const agendaHoje = dados.consultas
+    .filter((c) => c.data === hoje())
+    .sort((a, b) => a.hora.localeCompare(b.hora))
+    .map((c) => ({
+      horario: horario(c),
+      paciente: nomeDoPaciente(c.pacienteId),
+      atendimento: nomeTipo(paciente(c.pacienteId)),
+      primeiraConsulta: primeiraConsulta(c),
+    }));
+
+  const pendentes = dados.consultas
+    .filter((c) => c.atendido && !c.pago)
+    .sort((a, b) => a.data.localeCompare(b.data))
+    .map((c) => ({
+      data: dataBR(c.data),
+      diasEmAberto: Math.round((new Date(hoje()) - new Date(c.data)) / 86400000),
+      paciente: nomeDoPaciente(c.pacienteId),
+      valor: dinheiro(c.valor),
+    }));
+
+  const totalPendente = dados.consultas.filter((c) => c.atendido && !c.pago).reduce((soma, c) => soma + Number(c.valor), 0);
+
+  return { hoje: dataBR(hoje()), agendaHoje, pendentes, totalPendente: dinheiro(totalPendente) };
+}
+
+// Chama a API do Claude e devolve o texto escrito pela IA
+async function escreverComIA() {
+  const ia = dados.ia;
+  let instrucoes = INSTRUCOES_DO_AGENTE;
+  if (ia.instrucoes) instrucoes += '\n\nPedidos extras da psicóloga: ' + ia.instrucoes;
+
+  const resposta = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': ia.chave,
+      'anthropic-version': '2026-10-21',
+      'anthropic-beta': 'server-side-fallback-2026-07-01',
+      'anthropic-dangerous-direct-browser-access': 'true', // permite chamar a API direto do navegador
+    },
+    body: JSON.stringify({
+      model: MODELO_IA,
+      max_tokens: 4000,
+      output_config: { effort: 'low' }, // tarefa simples: pensa pouco e responde rápido
+      fallbacks: 'default',             // se o modelo recusar, a API tenta outro modelo
+      system: instrucoes,
+      messages: [{ role: 'user', content: 'Dados de hoje:\n' + JSON.stringify(dadosParaIA(), null, 2) }],
+    }),
+  });
+
+  const json = await resposta.json();
+  if (!resposta.ok) throw new Error(json.error ? json.error.message : 'erro ' + resposta.status);
+  if (json.stop_reason === 'refusal') throw new Error('a IA recusou o pedido');
+
+  const texto = json.content.filter((bloco) => bloco.type === 'text').map((bloco) => bloco.text).join('\n').trim();
+  if (!texto) throw new Error('a IA não devolveu texto');
+
+  ia.texto = texto;
+  ia.dataTexto = hoje();
+  salvar();
+  return texto;
+}
+
+function textoDaIAdeHoje() {
+  return dados.ia.ativo && dados.ia.chave && dados.ia.dataTexto === hoje() ? dados.ia.texto : '';
+}
+
+// Texto que vai no e-mail: escrito pela IA (se ligada) ou o texto padrão
+async function textoDoEmail() {
+  if (!dados.ia.ativo || !dados.ia.chave) return montarResumo();
+  if (textoDaIAdeHoje()) return textoDaIAdeHoje(); // já escrito hoje: reaproveita (economiza chamadas)
+  try {
+    return await escreverComIA();
+  } catch (erro) {
+    console.log('Agente de IA falhou, usando o texto padrão:', erro.message);
+    return montarResumo();
+  }
+}
+
+function carregarConfiguracaoIA() {
+  $('ia-ativo').value = dados.ia.ativo ? 'sim' : 'nao';
+  $('ia-chave').value = dados.ia.chave;
+  $('ia-instrucoes').value = dados.ia.instrucoes;
+}
+
+$('form-ia').addEventListener('submit', (evento) => {
+  evento.preventDefault();
+  dados.ia.ativo = $('ia-ativo').value === 'sim';
+  dados.ia.chave = $('ia-chave').value.trim();
+  dados.ia.instrucoes = $('ia-instrucoes').value.trim();
+  salvar();
+  $('email-previa').textContent = textoDaIAdeHoje() || montarResumo();
+  alert('Agente de IA salvo!');
+});
+
+$('btn-ia-gerar').addEventListener('click', async () => {
+  const chave = $('ia-chave').value.trim();
+  if (!chave) { alert('Digite a chave da API do Claude para usar o agente.'); return; }
+  dados.ia.chave = chave;
+  dados.ia.ativo = true; // quem gera com IA quer usar o texto da IA no envio
+  $('ia-ativo').value = 'sim';
+  dados.ia.instrucoes = $('ia-instrucoes').value.trim();
+  salvar();
+
+  $('ia-status').textContent = 'O agente está escrevendo o e-mail...';
+  $('btn-ia-gerar').disabled = true;
+  try {
+    $('email-previa').textContent = await escreverComIA();
+    $('ia-status').textContent = 'E-mail escrito pela IA. Veja a prévia abaixo.';
+  } catch (erro) {
+    dados.ia.texto = ''; // descarta texto antigo para o envio usar o texto padrão
+    salvar();
+    $('email-previa').textContent = montarResumo();
+    $('ia-status').textContent = 'Não foi possível usar a IA (' + erro.message + '). O e-mail continua com o texto padrão.';
+  }
+  $('btn-ia-gerar').disabled = false;
 });
 
 // Verifica a cada minuto se já passou do horário e se o e-mail de hoje ainda não foi enviado.
 // Como não há servidor, o envio automático acontece quando o sistema está aberto no navegador.
+let enviando = false;
 function verificarEnvioAutomatico() {
   const e = dados.email;
   const agora = new Date().toTimeString().slice(0, 5); // "HH:MM"
-  if (e.ativo && e.servico && e.modelo && e.chave && e.destino && agora >= e.horario && e.ultimoEnvio !== hoje()) {
-    enviarEmail().catch((erro) => console.log('Falha no envio automático:', erro.message));
+  if (!enviando && e.ativo && e.servico && e.modelo && e.chave && e.destino && agora >= e.horario && e.ultimoEnvio !== hoje()) {
+    enviando = true;
+    textoDoEmail()
+      .then(enviarEmail)
+      .catch((erro) => console.log('Falha no envio automático:', erro.message))
+      .finally(() => { enviando = false; });
   }
 }
 setInterval(verificarEnvioAutomatico, 60 * 1000);

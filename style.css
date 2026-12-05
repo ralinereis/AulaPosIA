@@ -95,3 +95,13 @@ section > h3 { margin-top: 24px; }
 select.situacao { font-weight: bold; }
 select.situacao.sim { background: #e2f3e8; color: #2f8a55; border-color: #9fd1b2; }
 select.situacao.nao { background: #fbecea; color: #b3423f; border-color: #e4bcbb; }
+
+/* ===== Prontuário ===== */
+.prontuario-topo { display: flex; justify-content: space-between; align-items: center; }
+.quebra { white-space: pre-wrap; margin-top: 4px; }
+.registro { border-top: 1px solid #e8ecea; padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.registro textarea { width: 100%; }
+.registro button { align-self: flex-start; }
+.selo { background: #e3eef6; color: #2d5a73; display: inline-block; width: fit-content; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: bold; }
+.selo.sim { background: #e2f3e8; color: #2f8a55; }
+.selo.nao { background: #fbecea; color: #b3423f; }

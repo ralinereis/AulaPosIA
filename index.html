@@ -45,7 +45,16 @@
           <label>E-mail <input type="email" id="pac-email"></label>
           <label>Data de nascimento <input type="date" id="pac-nascimento"></label>
           <label>Valor da sessão (R$) <input type="number" id="pac-valor" min="0" step="0.01"></label>
+          <label>Tipo de atendimento *
+            <select id="pac-tipo">
+              <option value="Particular">Particular</option>
+              <option value="Plano de saúde">Plano de saúde</option>
+            </select>
+          </label>
+          <label id="campo-plano" class="escondido">Nome do plano * <input id="pac-plano" placeholder="Ex.: Saúde Mais"></label>
           <label class="inteira">Observações <textarea id="pac-obs" rows="2"></textarea></label>
+          <label class="inteira">Relatório médico <textarea id="pac-relatorio" rows="3" placeholder="Ex.: diagnóstico, encaminhamento, laudos de outros profissionais"></textarea></label>
+          <label class="inteira">Medicamentos em uso <textarea id="pac-medicamentos" rows="2" placeholder="Ex.: Sertralina 50 mg – 1 vez ao dia (prescrito pelo Dr. ...)"></textarea></label>
           <div class="inteira">
             <button type="submit">Salvar paciente</button>
             <button type="button" id="pac-cancelar" class="secundario">Limpar</button>
@@ -53,9 +62,24 @@
         </form>
         <input id="pac-busca" placeholder="🔎 Buscar paciente pelo nome">
         <table>
-          <thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Valor</th><th></th></tr></thead>
+          <thead><tr><th>Nome</th><th>Telefone</th><th>E-mail</th><th>Atendimento</th><th>Valor</th><th></th></tr></thead>
           <tbody id="lista-pacientes"></tbody>
         </table>
+
+        <!-- Prontuário: aparece ao clicar em "Prontuário" na lista -->
+        <div id="prontuario" class="cartao escondido">
+          <div class="prontuario-topo">
+            <h3 id="pront-nome"></h3>
+            <button type="button" class="secundario pequeno" onclick="fecharProntuario()">Fechar</button>
+          </div>
+          <div class="grade">
+            <div><b>Relatório médico</b><p id="pront-relatorio" class="quebra"></p></div>
+            <div><b>Medicamentos em uso</b><p id="pront-medicamentos" class="quebra"></p></div>
+          </div>
+          <h3>Consultas e descrição do atendimento</h3>
+          <p class="cinza pequeno">Escreva o que aconteceu em cada consulta e clique em “Salvar descrição”.</p>
+          <div id="pront-consultas"></div>
+        </div>
       </section>
 
       <!-- ----- AGENDA ----- -->
@@ -181,9 +205,24 @@
           </div>
         </form>
         <p id="email-status" class="cinza"></p>
+
+        <h3>Agente de IA</h3>
+        <form id="form-ia" class="cartao grade">
+          <p class="inteira cinza pequeno">O agente de IA lê a agenda do dia e os pagamentos pendentes e escreve o e-mail em texto corrido, com alertas e sugestões. Ele usa a API do Claude (Anthropic). A chave é digitada aqui e fica salva só neste navegador: ela não vai para o código. Sem chave, o e-mail sai com o texto padrão.</p>
+          <label>Usar o agente de IA <select id="ia-ativo"><option value="nao">Não: usar o texto padrão</option><option value="sim">Sim: a IA escreve o e-mail</option></select></label>
+          <label>Chave da API (Anthropic) <input type="password" id="ia-chave" autocomplete="off" placeholder="sk-ant-..."></label>
+          <label class="inteira">Instruções extras para o agente (opcional) <textarea id="ia-instrucoes" rows="2" placeholder="Ex.: seja breve; destaque quem está com pagamento atrasado há mais de 30 dias"></textarea></label>
+          <div class="inteira">
+            <button type="submit">Salvar agente</button>
+            <button type="button" id="btn-ia-gerar" class="secundario">Gerar e-mail com IA</button>
+          </div>
+        </form>
+        <p id="ia-status" class="cinza"></p>
+
         <div class="cartao">
           <h3>Prévia do e-mail</h3>
           <pre id="email-previa"></pre>
+          <button type="button" id="btn-enviar-previa">Enviar agora</button>
         </div>
         <div class="cartao">
           <h3>Dados de exemplo</h3>
